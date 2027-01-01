@@ -12,22 +12,6 @@ import (
 
 // ApplyTrustedXForwardedFor returns remoteAddr overridden by X-Forwarded-For only when a configured trusted header is present.
 func ApplyTrustedXForwardedFor(header http.Header, trusted []string, remoteAddr net.Addr) net.Addr {
-	// NeXT-Server patch: prefer CF-Connecting-IP (real client IP set by
-	// Cloudflare) over X-Forwarded-For's first address, which is the
-	// relay / preferred-IP hop when traffic goes through a CDN relay.
-	// Only when CF-Connecting-IP is a configured trusted header; invalid
-	// or absent values fall back to the original XFF logic below.
-	for _, t := range trusted {
-		if strings.EqualFold(t, "CF-Connecting-IP") {
-			if addr := net.ParseAddress(strings.TrimSpace(header.Get("CF-Connecting-IP"))); addr.Family().IsIP() {
-				return &net.TCPAddr{
-					IP:   addr.IP(),
-					Port: 0,
-				}
-			}
-			break
-		}
-	}
 	value := header.Get("X-Forwarded-For")
 	if value == "" {
 		return remoteAddr
